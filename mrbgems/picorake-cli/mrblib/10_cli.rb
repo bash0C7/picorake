@@ -81,7 +81,7 @@ module Picorake
       end
       0
     rescue Exception => e
-      $stdout.flush
+      $stdout.flush if $stdout.respond_to?(:flush)
       $stderr.puts "picorake aborted!"
       $stderr.puts e.message
       1
