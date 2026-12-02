@@ -2,7 +2,7 @@
 
 ## 何を作るか
 
-PicoRubyの上で動く、Rakefileの書式のtask定義と前提の解決。mrbgemとして作り、PicoRubyのVMに焼き込んで使う。
+PicoRubyの上で動く、Rakefileの書式のtask定義と前提の解決。mrbgemとして作り、PicoRubyのVMに焼き込んで使う。芯はmruby(picoruby)とmruby/c(femtoruby)の両方で動き、mruby/cでは芯のRubyのfileを`require`で読む。
 
 - `task`・`file`・`namespace`・`desc`・引数・`sh`・`ENV`を、rakeと同じ書き方と同じ意味で書ける
 - 「作る必要があるか」の判定を、taskのclassで差し替えられる
@@ -115,7 +115,9 @@ rakeと同じく、目標から前提を辿る。1回のclaimで1段だけ進め
 
 ## 外のmrbgemとの関係
 
-- 芯のgem(`picorake`)は、PicoRubyの組み込みのclassだけに頼る。ファイル、IO、`ENV`に触らないので、ブラウザやマイコンのVMにもそのまま入る
+- 芯のgem(`picorake`)は、PicoRubyの組み込みのclassと`picoruby-time`に頼り、mrubyでは`mruby-string-ext`にも頼る。ファイル、IO、`ENV`に触らないので、ブラウザやマイコンのVMにもそのまま入る。`load`だけはVMの`load`を使い、mruby/cでは`Sandbox`で読む
+- 芯はmrubyとmruby/cの両方で動く。mruby/cは`picoruby-`で始まるgemのmrblibだけを読むので、mruby/cでは芯の`mrblib/`のfileを`require`で読む
+- 芯のcodeは、mruby/cにある機能だけで書く。`Hash#has_key?`、`object_id`の比較、`Proc.new`を使い、moduleのinstance変数の代わりに`Picorake::STATE`を使う
 - CLIのgem(`picorake-bin`)が、`FileTask`の時刻、`sh`、`ENV`、`load`を持ち、それに要るgemに依存する
 - 配る`picorake`のCLIは、標準のgemの組を持つ。それ以上が要るprojectは、自分のVMのbuild構成に`picorake.gembox`と自分のgemを足して焼く
 - build構成からは`conf.gembox File.expand_path(".../picorake", __dir__)`で読む。`conf.gembox`は末尾に`.gembox`を足すので、拡張子は付けない
@@ -129,9 +131,10 @@ mrbgems/
   picorake-spawn/  shellを通さずargvから外のcommandを起こす
   picorake-bin/    CLI、FileTaskの時刻、sh
 picorake.gembox    3つのgemと、CLIが使う標準のgemの組
-build_config/      CLIのVMを焼く構成
+build_config/      CLIのVM(mruby)と、testに使うfemtoruby(mruby/c)を焼く構成
 bin/               PicoRubyを固定commitで取ってVMを焼く(picoruby-vm)、testを回す(test)
-test/              picotest
+test/core/         芯のpicotest。mrubyとmruby/cの両方で回す
+test/host/         CLIとspawnのpicotest。mrubyで回す
 docs/plan.md
 ```
 
@@ -144,7 +147,8 @@ docs/plan.md
 
 1. 芯(`Task`、`FileTask`の決まり、namespace、desc、引数、前提の解決、循環の検出、`enhance`、`plan`)と、今すぐ走らせる走り手
 2. `picorake-spawn`、`picorake-bin`(CLI、`File::Stat`の時刻、`sh`、`ENV`)と`picorake.gembox`
-3. Homebrewのtapで配る
+3. R2P2のshellから起こす`/bin/picorake`と`/lib/picorake.rb`。shellの`PATH`の`/bin`に置くfileとして持ち、PicoRubyのfirmwareには焼かない
+4. Homebrewのtapで配る
 
 ## 確かめていないこと
 
