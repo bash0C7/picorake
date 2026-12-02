@@ -57,6 +57,7 @@ RAKEFILE
   end
 
   def test_dsl_is_private_on_object
+    skip "mruby/c does not enforce private" if femtoruby?
     write_rakefile("task :x")
     Picorake.application.load(@path)
     assert_raise(NoMethodError) { Object.new.task(:y) }
@@ -66,7 +67,7 @@ RAKEFILE
     write_rakefile("task :x")
     Picorake.application.load(@path)
     Picorake.application.load(@path)
-    assert_equal(true, Object.include?(Picorake::DSL))
+    assert_equal(true, Object.ancestors.include?(Picorake::DSL))
     assert_equal(1, Picorake.application.tasks.size)
   end
 end

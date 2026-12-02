@@ -1,13 +1,11 @@
-if defined?(Picorake::FileTask)
-  class StampedFileTask < Picorake::FileTask
-    def self.stamps
-      @stamps ||= {}
-    end
+class StampedFileTask < Picorake::FileTask
+  def self.stamps
+    @stamps ||= {}
+  end
 
-    def stamp(args = nil)
-      key = args && args[:item_id] ? "#{name}@#{args[:item_id]}" : name
-      self.class.stamps[key]
-    end
+  def stamp(args = nil)
+    key = args && args[:item_id] ? "#{name}@#{args[:item_id]}" : name
+    self.class.stamps[key]
   end
 end
 
@@ -128,7 +126,7 @@ class FileTaskTest < Picotest::Test
   end
 
   def test_an_existing_file_without_a_task_becomes_a_file_task_like_rake
-    Picorake.file_stamper = lambda { |name| name == "src.txt" ? 200 : nil }
+    Picorake.file_stamper = Proc.new { |name| name == "src.txt" ? 200 : nil }
     stamps["out"] = 100
     task = file("out" => "src.txt") { @log << "out" }
     assert_equal(true, task.needed?)

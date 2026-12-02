@@ -9,6 +9,7 @@ CRUBY_VERSION="4.0.9"
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 DIR="$ROOT/vendor/picoruby"
 BINARY="$DIR/build/host/bin/picoruby"
+FEMTORUBY="$DIR/build/femtoruby/bin/femtoruby"
 STAMP="$ROOT/vendor/.picoruby-vm-sha"
 CONFIG="$ROOT/$CONFIG_REL"
 
@@ -26,6 +27,7 @@ build_id() { printf '%s:%s:%s:%s' "$SHA" "$(sha256_stdin < "$CONFIG")" "$(sha256
 
 stale() {
   [ -f "$BINARY" ] || return 0
+  [ -f "$FEMTORUBY" ] || return 0
   [ -f "$STAMP" ] || return 0
   [ "$(cat "$STAMP")" = "$(build_id)" ] && return 1
   return 0
@@ -73,6 +75,7 @@ case "${1:-}" in
   stale) stale ;;
   sha) echo "$SHA" ;;
   binary) echo "$BINARY" ;;
+  femtoruby) echo "$FEMTORUBY" ;;
   dir) echo "$DIR" ;;
-  *) echo "usage: picoruby-vm ensure|stale|sha|binary|dir" >&2; exit 2 ;;
+  *) echo "usage: picoruby-vm ensure|stale|sha|binary|femtoruby|dir" >&2; exit 2 ;;
 esac

@@ -1,12 +1,10 @@
-if defined?(Picorake::FileTask)
-  class PlanStampedTask < Picorake::FileTask
-    def self.stamps
-      @stamps ||= {}
-    end
+class PlanStampedTask < Picorake::FileTask
+  def self.stamps
+    @stamps ||= {}
+  end
 
-    def stamp(args = nil)
-      self.class.stamps[name]
-    end
+  def stamp(args = nil)
+    self.class.stamps[name]
   end
 end
 
