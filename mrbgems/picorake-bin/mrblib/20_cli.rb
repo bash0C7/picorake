@@ -25,6 +25,7 @@ module Picorake
       list = false
       dry = false
       targets = []
+      env = []
       i = 0
       while i < argv.size
         arg = argv[i]
@@ -39,14 +40,21 @@ module Picorake
         elsif arg.start_with?("-")
           return usage_error("invalid option: #{arg}")
         elsif (eq = arg.index("=")) && CLI.env_name?(arg[0, eq])
-          ENV[arg[0, eq]] = arg[(eq + 1)..-1]
+          env << [arg[0, eq], arg[(eq + 1)..-1]]
         else
           targets << CLI.parse_target(arg)
         end
         i += 1
       end
-      Picorake.file_stamper = CLI.method(:mtime)
-      execute(file, list, dry, targets)
+      saved = env.map { |name, _value| [name, ENV[name]] }
+      env.each { |name, value| ENV[name] = value }
+      Picorake.file_stamper = Proc.new { |path| CLI.mtime(path) }
+      Picorake.application = Picorake::Application.new
+      begin
+        execute(file, list, dry, targets)
+      ensure
+        saved.reverse.each { |name, value| value.nil? ? ENV.delete(name) : ENV[name] = value }
+      end
     end
 
     private
@@ -72,7 +80,7 @@ module Picorake
         targets.each { |name, values| app[name].invoke(*values) }
       end
       0
-    rescue StandardError, ScriptError => e
+    rescue Exception => e
       $stdout.flush
       $stderr.puts "picorake aborted!"
       $stderr.puts e.message

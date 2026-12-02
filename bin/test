@@ -13,10 +13,12 @@ cd "$ROOT"
 trap '' PIPE
 status=0
 PICORUBY=$HOST_VM "$HOST_VM" test/runner.rb "$ROOT" test/core mrbgems/picorake/mrblib/*.rb || status=1
+PICORUBY=$HOST_VM "$HOST_VM" test/runner.rb "$ROOT" test/cli mrbgems/picorake/mrblib/*.rb mrbgems/picorake-bin/mrblib/20_cli.rb || status=1
 PICORUBY=$HOST_VM "$HOST_VM" test/runner.rb "$ROOT" test/host mrbgems/picorake/mrblib/*.rb mrbgems/picorake-spawn/mrblib/*.rb || status=1
 if [ -n "${FEMTORUBY:-}" ]; then
   PICORUBY=$FEMTORUBY "$HOST_VM" test/runner.rb "$ROOT" test/core mrbgems/picorake/mrblib/*.rb || status=1
+  PICORUBY=$FEMTORUBY "$HOST_VM" test/runner.rb "$ROOT" test/cli mrbgems/picorake/mrblib/*.rb mrbgems/picorake-bin/mrblib/20_cli.rb || status=1
 else
-  echo "test/core on femtoruby: skipped (FEMTORUBY is not set)" >&2
+  echo "test/core and test/cli on femtoruby: skipped (FEMTORUBY is not set)" >&2
 fi
 exit $status
