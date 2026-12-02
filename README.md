@@ -1,20 +1,20 @@
 # picorake
 
-PicoRubyの上で動く、Rakefileの書式のtask runnerです。Rakefileは実行時に読むので、書き換えてもVMのbuildは要りません。
+A task runner for PicoRuby that reads Rakefiles. The Rakefile is read at run time, so editing it needs no VM rebuild.
 
-| 部品 | 中身 | 動くVM |
+| Part | Contents | Runs on |
 | --- | --- | --- |
-| `mrbgems/picorake` | 芯。DSL、task、前提の解決、`plan` | mruby(picoruby)、mruby/c(femtoruby) |
-| `mrbgems/picorake-spawn` | shellを通さずにargvから外のcommandを起こす`Picorake::Spawn` | mrubyのPOSIXのhost |
-| `mrbgems/picorake-bin` | `picorake`コマンドと`sh` | mrubyのPOSIXのhost |
-| `picorake.gembox` | 上の3つのgemと、それらが使うPicoRubyのgemの組 | mrubyのPOSIXのhost |
+| `mrbgems/picorake` | The core: DSL, tasks, prerequisite resolution, `plan` | mruby (picoruby), mruby/c (femtoruby) |
+| `mrbgems/picorake-spawn` | `Picorake::Spawn`, which starts external commands from an argv without a shell | mruby on a POSIX host |
+| `mrbgems/picorake-bin` | The `picorake` command and `sh` | mruby on a POSIX host |
+| `picorake.gembox` | The three gems above and the PicoRuby gems they use | mruby on a POSIX host |
 
-## Rakefileの書き方
+## Writing a Rakefile
 
-rakeと同じ書式で書きます。
+Write it as you would for rake.
 
 ```ruby
-desc "build/app.txtを作る"
+desc "Build build/app.txt"
 task default: "build/app.txt"
 
 file "build/app.txt" => ["src/app.txt"] do |t|
@@ -23,42 +23,42 @@ file "build/app.txt" => ["src/app.txt"] do |t|
 end
 
 namespace :deploy do
-  desc "指定した先へ送る"
+  desc "Push to the given target"
   task :push, [:target] => "build/app.txt" do |t, args|
     puts "push to #{args[:target] || ENV['TARGET']}"
   end
 end
 ```
 
-- 書けるもの: `task`、`file`、`namespace`、`desc`、`task default:`、引数付きの`task :name, [:arg] => [:dep]`、`enhance`、`sh`、`ENV`、`require`
-- 前提は深さ優先で先に走り、1回の実行で同じtaskは1度だけ走ります。循環していれば`Picorake::Error`で止まります
-- 引数は、前提が同じ名前の引数を宣言しているときだけ前提へ渡ります
-- `file`のtaskは、ファイルが無いか、前提のどれかが自分より新しいときに走ります。taskの無い前提でも、そのファイルがあれば中身の無い`file`のtaskとして扱います
-- `namespace`の中の前提は、内側のscopeから外へ向かって探します。`^`で1段外から、`rake:`で最上位から探します
-- 別のRubyのfileは、`require "#{Dir.pwd}/lib/helper"`のように絶対pathで読みます
-- 持たないもの: `multitask`と`-j`、`rule`、`FileList`、`import`、`directory`、`clean`、`rakelib/`の自動の読み込み、上のdirectoryへのRakefileの探索
+- Supported: `task`, `file`, `namespace`, `desc`, `task default:`, tasks with arguments (`task :name, [:arg] => [:dep]`), `enhance`, `sh`, `ENV`, `require`
+- Prerequisites run first, depth first, and each task runs at most once per run. A circular dependency stops the run with `Picorake::Error`
+- An argument is passed to a prerequisite only when the prerequisite declares an argument with the same name
+- A `file` task runs when its file is missing or when any prerequisite is newer than it. A prerequisite with no task is treated as an empty `file` task when its file exists
+- Inside a `namespace`, prerequisites are looked up from the inner scope outward. `^` starts the lookup one scope out, and `rake:` starts it at the top level
+- Load other Ruby files with an absolute path, such as `require "#{Dir.pwd}/lib/helper"`
+- Not supported: `multitask` and `-j`, `rule`, `FileList`, `import`, `directory`, `clean`, automatic loading of `rakelib/`, searching parent directories for a Rakefile
 
-## picorakeコマンド
+## The picorake command
 
 ```text
 picorake [-f FILE] [-T] [-n] [NAME=VALUE ...] [TASK[ARG,...] ...]
 ```
 
-| 指定 | 動き |
+| Argument | Effect |
 | --- | --- |
-| なし | cwdの`Rakefile`を読み、`default`を走らせる |
-| `-f FILE` | `FILE`をRakefileとして読む |
-| `-T` | `desc`の付いたtaskを一覧する |
-| `-n` | 走らせずに、走る順だけを出す |
-| `NAME=VALUE` | `ENV["NAME"]`に`VALUE`を入れる |
-| `TASK[ARG,...]` | taskに引数を渡して走らせる。zshでは引用符で囲む |
+| none | Reads `Rakefile` in the current directory and runs `default` |
+| `-f FILE` | Reads `FILE` as the Rakefile |
+| `-T` | Lists the tasks that have a `desc` |
+| `-n` | Prints the order tasks would run in, without running them |
+| `NAME=VALUE` | Sets `ENV["NAME"]` to `VALUE` |
+| `TASK[ARG,...]` | Runs the task with arguments. Quote it in zsh |
 
-Rakefileが無いときやtaskが失敗したときは、`picorake aborted!`と理由をstderrに出し、終了コード1で終わります。
+When the Rakefile is missing or a task fails, picorake prints `picorake aborted!` and the reason to stderr and exits with status 1.
 
 ```console
 $ picorake -T
-picorake default              # build/app.txtを作る
-picorake deploy:push[target]  # 指定した先へ送る
+picorake default              # Build build/app.txt
+picorake deploy:push[target]  # Push to the given target
 $ picorake "deploy:push[stg]"
 mkdir -p build
 cp src/app.txt build/app.txt
@@ -67,9 +67,9 @@ $ picorake TARGET=prod deploy:push
 push to prod
 ```
 
-### buildする
+### Building
 
-git、Cのcompiler、rbenvを用意し、`bin/picoruby-vm`の`CRUBY_VERSION`の版のCRubyを`rbenv install`で入れます。
+Install git, a C compiler and rbenv, then install the CRuby version named by `CRUBY_VERSION` in `bin/picoruby-vm` with `rbenv install`.
 
 ```console
 $ git clone https://github.com/bash0C7/picorake.git
@@ -77,28 +77,28 @@ $ cd picorake
 $ bin/picoruby-vm ensure
 ```
 
-`bin/picoruby-vm ensure`は、`bin/picoruby-vm`の`SHA`のcommitのPicoRubyを`vendor/picoruby`に取り、`build_config/host.rb`でbuildします。できた`vendor/picoruby/build/host/bin/picorake`を、`PATH`の通ったdirectoryに置きます。
+`bin/picoruby-vm ensure` fetches PicoRuby at the commit named by `SHA` in `bin/picoruby-vm` into `vendor/picoruby` and builds it with `build_config/host.rb`. Put the resulting `vendor/picoruby/build/host/bin/picorake` in a directory on your `PATH`.
 
-## 自分のVMに焼き込む
+## Building picorake into your own VM
 
-picorakeを自分のprojectの`vendor/picorake`に置きます。
+Put picorake in your project at `vendor/picorake`.
 
 ```console
 $ git submodule add https://github.com/bash0C7/picorake.git vendor/picorake
 ```
 
-PicoRubyのbuild構成に`picorake.gembox`を足すと、`picorake`コマンドと`Picorake::Spawn`が入ります。自分のgemを同じbuild構成に足すと、Rakefileからそのgemのclassを使えます。
+Add `picorake.gembox` to your PicoRuby build config to get the `picorake` command and `Picorake::Spawn`. Gems of your own added to the same build config can be used from your Rakefile.
 
 ```ruby
 conf.gembox File.expand_path("../vendor/picorake/picorake", __dir__)
 conf.gem gemdir: File.expand_path("../mrbgems/my-gem", __dir__)
 ```
 
-PicoRubyのcommitは、picorakeの`bin/picoruby-vm`の`SHA`に合わせます。build構成の全体は、picorakeの`build_config/host.rb`が例です。
+Use the PicoRuby commit named by `SHA` in picorake's `bin/picoruby-vm`. picorake's `build_config/host.rb` is an example of a complete build config.
 
-## アプリの中でライブラリとして使う
+## Using picorake as a library in your app
 
-芯のgemだけで、アプリの中からtaskを定義し、走らせられます。
+The core gem alone lets an app define and run tasks.
 
 ```ruby
 app = Picorake.application
@@ -107,28 +107,28 @@ Picorake.define_task(Picorake::Task, :default => :build)
 
 app.invoke("default")
 app.lookup("build")   # => Picorake::Task
-app.plan("default")   # => 走る必要のある[task, args]を、走る順に並べた配列
+app.plan("default")   # => [task, args] pairs that need to run, in run order
 ```
 
-| API | 動き |
+| API | Behavior |
 | --- | --- |
-| `Picorake.application` | taskを持つ`Picorake::Application` |
-| `Picorake.define_task(klass, *args, &block)` | `klass`のtaskを定義する。`*args`はDSLの`task`と同じ形 |
-| `app.load(path)` | Rakefileを読む。`task`などのDSLが`Object`に入る |
-| `app.invoke(name, args_hash = {})` | 前提から順に走らせる |
-| `app.plan(name, args_hash = {})` | 走らせずに、走る必要のある段を走る順に返す |
-| `app[name]`、`app.lookup(name)` | taskを返す。無ければ`[]`は`Picorake::Error`を上げ、`lookup`はnilを返す |
-| `task.needed?(args)`、`task.execute(args)` | 1段だけを判定し、走らせる |
-| `Picorake.file_stamper = callable` | `file`のtaskの時刻。`callable.call(name)`がepoch秒かnilを返す |
+| `Picorake.application` | The `Picorake::Application` that holds the tasks |
+| `Picorake.define_task(klass, *args, &block)` | Defines a task of class `klass`. `*args` takes the same forms as the DSL's `task` |
+| `app.load(path)` | Reads a Rakefile. The DSL methods such as `task` are added to `Object` |
+| `app.invoke(name, args_hash = {})` | Runs the task after its prerequisites |
+| `app.plan(name, args_hash = {})` | Returns the steps that need to run, in run order, without running them |
+| `app[name]`, `app.lookup(name)` | Returns the task. When there is none, `[]` raises `Picorake::Error` and `lookup` returns nil |
+| `task.needed?(args)`, `task.execute(args)` | Checks and runs a single step |
+| `Picorake.file_stamper = callable` | The timestamp source for `file` tasks. `callable.call(name)` returns epoch seconds or nil |
 
-`plan`の先頭の1段だけを`execute`すると、1段ずつ進められます。
+Running only the first step of `plan` moves the work forward one step at a time.
 
 ```ruby
 stage, args = app.plan("summary", item_id: id).first
 stage.execute(args) if stage
 ```
 
-`FileTask`の子classで`stamp`を上書きすると、そのtaskだけ時刻の取り方を変えられます。
+A subclass of `FileTask` that overrides `stamp` changes where that task's timestamp comes from.
 
 ```ruby
 class RecordTask < Picorake::FileTask
@@ -139,24 +139,24 @@ end
 Picorake.define_task(RecordTask, "summary")
 ```
 
-### mruby(picoruby)
+### mruby (picoruby)
 
-build構成に芯のgemを足します。
+Add the core gem to your build config.
 
 ```ruby
 conf.gem gemdir: File.expand_path("../vendor/picorake/mrbgems/picorake", __dir__)
 ```
 
-### mruby/c(femtoruby)
+### mruby/c (femtoruby)
 
-build構成に`picoruby-require`と`picoruby-time`を足します。
+Add `picoruby-require` and `picoruby-time` to your build config.
 
 ```ruby
 conf.gem core: "picoruby-require"
 conf.gem core: "picoruby-time"
 ```
 
-`mrbgems/picorake/mrblib/`のRubyのfileを、VMが読めるfile system(R2P2ならflash)に置き、番号の順に`require`します。
+Put the Ruby files from `mrbgems/picorake/mrblib/` on a file system the VM can read (the flash on R2P2), and `require` them in numeric order.
 
 ```ruby
 root = "/lib/picorake"
@@ -165,24 +165,24 @@ root = "/lib/picorake"
 end
 ```
 
-mruby/cでは次の点が違います。
+On mruby/c:
 
-- `private`が効かないので、DSLのmethodが外から呼べます
-- `namespace`のblockの中のtaskの動作から、`namespace`の外のlocal変数は読めません。instance変数か定数を使います
-- `lambda`と`proc`が無いので、`file_stamper`には`Proc.new`を渡します
+- `private` is not enforced, so the DSL methods can be called from outside
+- A task action inside a `namespace` block cannot read local variables from outside the `namespace` call. Use instance variables or constants
+- There is no `lambda` or `proc`, so pass a `Proc.new` to `file_stamper`
 
-## shとPicorake::Spawn
+## sh and Picorake::Spawn
 
-`sh`と`Picorake::Spawn`は、shellを通さずに外のcommandを起こします。commandは`PATH`から探します。
+`sh` and `Picorake::Spawn` start external commands without a shell. Commands are looked up on `PATH`.
 
-`sh`はcommandと引数を別々の文字列で受け取ります。command行をstderrに出してから走らせ、終了コードが0以外なら`Picorake::Error`を上げます。文字列を1つだけ渡し、その中に空白があれば`ArgumentError`です。
+`sh` takes the command and each argument as separate strings. It prints the command line to stderr, runs it, and raises `Picorake::Error` when the exit status is not 0. A single string that contains whitespace raises `ArgumentError`.
 
 ```ruby
 sh "git", "fetch", "origin"
 sh "make", chdir: "firmware", timeout_ms: 60_000
 ```
 
-出力を取るときは`Picorake::Spawn`を使います。
+Use `Picorake::Spawn` to capture output.
 
 ```ruby
 output, status = Picorake::Spawn.run(["git", "rev-parse", "HEAD"])
@@ -191,24 +191,24 @@ output, statuses = Picorake::Spawn.pipeline([["git", "log", "--oneline"], ["head
 output, status = Picorake::Spawn.run(["cat"], stdin_from: [[["printf", "%s", "a"]], [["date"]]])
 ```
 
-| 引数 | 値 |
+| Option | Value |
 | --- | --- |
-| `stdin:` | 子のstdinに渡す文字列。無ければ`/dev/null` |
-| `stdin_from:` | pipelineの配列。各pipelineの出力を順につないで子のstdinに渡す。`stdin:`とは併用できない |
-| `out:` | `:capture`(既定)なら`[output, status]`、`:inherit`なら親のstdoutに流して`status`を返す |
-| `err:` | `:merge`(`run`の既定)はstdoutと同じ先、`:null`(`pipeline`の既定)は捨てる、`:inherit`は親のstderr |
-| `chdir:` | 子のcwd |
-| `timeout_ms:` | 超えると子のprocess groupごと止め、`Picorake::Spawn::TimeoutError`を上げる |
+| `stdin:` | A string written to the child's stdin. Without it, stdin is `/dev/null` |
+| `stdin_from:` | An array of pipelines. Their outputs are joined in order and fed to the child's stdin. Cannot be used with `stdin:` |
+| `out:` | `:capture` (default) returns `[output, status]`. `:inherit` writes to the parent's stdout and returns `status` |
+| `err:` | `:merge` (default for `run`) goes where stdout goes, `:null` (default for `pipeline`) discards it, `:inherit` uses the parent's stderr |
+| `chdir:` | The child's working directory |
+| `timeout_ms:` | When exceeded, the child's whole process group is stopped and `Picorake::Spawn::TimeoutError` is raised |
 
-commandを起こせなければ`Picorake::Spawn::Error`を上げます。`stdin_from:`のpipelineが失敗すると子は起こさず、`Picorake::Spawn::FeedError`を上げます。`FeedError`は`index`(何番目のpipelineか)、`stage`(その中の何段目か)、`status`を持ちます。
+A command that cannot be started raises `Picorake::Spawn::Error`. When a `stdin_from:` pipeline fails, the child is not started and `Picorake::Spawn::FeedError` is raised. `FeedError` has `index` (which pipeline), `stage` (which stage in it) and `status`.
 
-## 開発
+## Development
 
 ```console
 $ bin/test
 ```
 
-`bin/test`は、VMをbuildしてから、`test/core`をmrubyとmruby/cの両方のVMで、`test/host`をmrubyのVMで走らせます。
+`bin/test` builds the VMs, then runs `test/core` on both the mruby and mruby/c VMs and `test/host` on the mruby VM.
 
 ## License
 
