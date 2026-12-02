@@ -83,21 +83,22 @@ $ bin/picoruby-vm ensure
 
 ## Running picorake from the R2P2 shell
 
-Build `picorake-cli` into the R2P2-ESP32 firmware on the mruby VM. Add it to `components/picoruby-esp32/build_config/xtensa-esp-picoruby.rb` in R2P2-ESP32.
+picorake runs on R2P2-ESP32 boards that run the mruby VM (ESP32-S3). In your R2P2-ESP32 checkout, add `picorake-cli` to `components/picoruby-esp32/build_config/xtensa-esp-picoruby.rb`.
 
 ```ruby
 conf.gem gemdir: "/path/to/picorake/mrbgems/picorake-cli"
 ```
 
-Build the firmware with `PICORB_VM=mruby` and without `sdkconfigs/bt_nimble`, then flash it.
-
-`bin/r2p2-files` writes the `/bin/picorake` file the R2P2 shell runs.
+Then, in the R2P2-ESP32 checkout, build and flash the firmware, write `/bin/picorake` with picorake's `bin/r2p2-files`, and send it to the board.
 
 ```console
-$ bin/r2p2-files out
+$ rake picoruby:build
+$ rake flash
+$ /path/to/picorake/bin/r2p2-files out
+$ rake "picomodem:put[out/bin/picorake,/bin/picorake]"
 ```
 
-Copy `out/bin/picorake` to `/bin/picorake` on the R2P2 file system. In the R2P2 shell, run `picorake` in the directory that holds the Rakefile.
+In the R2P2 shell, run `picorake` in the directory that holds the Rakefile.
 
 ```console
 $> picorake -T
@@ -183,7 +184,7 @@ conf.gem core: "picoruby-require"
 conf.gem core: "picoruby-time"
 ```
 
-Put the Ruby files from `mrbgems/picorake/mrblib/` on a file system the VM can read (the flash on R2P2), and `require` them in numeric order.
+Put the Ruby files from `mrbgems/picorake/mrblib/` in a directory the VM can read, such as `/lib/picorake`, and `require` them in numeric order.
 
 ```ruby
 root = "/lib/picorake"
