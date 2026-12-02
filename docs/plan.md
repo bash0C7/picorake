@@ -137,15 +137,14 @@ docs/plan.md
 
 ## 配り方
 
-- `picorake`のCLIは、書式の約束がyommymonoで固まってから、自分のHomebrewのtap(`bash0C7/homebrew-tap`)に、焼いた物(bottle)付きのformulaで置く。入れる側でCRubyは要らない
+- `picorake`のCLIは、自分のHomebrewのtap(`bash0C7/homebrew-tap`)に、焼いた物(bottle)付きのformulaで置く。入れる側でCRubyは要らない
 - upstreamのPicoRubyには安定版のtagが無いので、picorakeの版ごとにPicoRubyのcommitを固定する
 
 ## 進める順
 
 1. 芯(`Task`、`FileTask`の決まり、namespace、desc、引数、前提の解決、循環の検出、`enhance`、`plan`)と、今すぐ走らせる走り手
 2. `picorake-spawn`、`picorake-bin`(CLI、`File::Stat`の時刻、`sh`、`ENV`)と`picorake.gembox`
-3. yommymonoで使い、出た不足をpicorakeで直す
-4. Homebrewのtapで配る
+3. Homebrewのtapで配る
 
 ## 確かめていないこと
 
