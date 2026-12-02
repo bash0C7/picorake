@@ -6,8 +6,6 @@ if [ $# -ne 1 ]; then
   exit 2
 fi
 
-ROOT=$(cd "$(dirname "$0")/.." && pwd)
 OUT=$1
-mkdir -p "$OUT/bin" "$OUT/lib"
-cat "$ROOT"/mrbgems/picorake/mrblib/*.rb "$ROOT/mrbgems/picorake-bin/mrblib/20_cli.rb" > "$OUT/lib/picorake.rb"
-printf '%s\n' 'require "picorake"' 'Picorake::CLI.run(ARGV)' > "$OUT/bin/picorake"
+mkdir -p "$OUT/bin"
+printf '%s\n' 'Picorake::CLI.run(ARGV)' > "$OUT/bin/picorake"

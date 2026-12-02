@@ -5,10 +5,11 @@ A task runner for PicoRuby that reads Rakefiles. The Rakefile is read at run tim
 | Part | Contents | Runs on |
 | --- | --- | --- |
 | `mrbgems/picorake` | The core: DSL, tasks, prerequisite resolution, `plan` | mruby (picoruby), mruby/c (femtoruby) |
+| `mrbgems/picorake-cli` | `Picorake::CLI`, the command line that `picorake` runs | mruby (picoruby), mruby/c (femtoruby) |
 | `mrbgems/picorake-spawn` | `Picorake::Spawn`, which starts external commands from an argv without a shell | mruby on a POSIX host |
 | `mrbgems/picorake-bin` | The `picorake` command and `sh` | mruby on a POSIX host |
-| `picorake.gembox` | The three gems above and the PicoRuby gems they use | mruby on a POSIX host |
-| `bin/r2p2-files` | Writes `/bin/picorake` and `/lib/picorake.rb` for the R2P2 shell | R2P2 on mruby and mruby/c |
+| `picorake.gembox` | The four gems above and the PicoRuby gems they use | mruby on a POSIX host |
+| `bin/r2p2-files` | Writes `/bin/picorake` for the R2P2 shell | R2P2-ESP32 on mruby |
 
 ## Writing a Rakefile
 
@@ -82,20 +83,28 @@ $ bin/picoruby-vm ensure
 
 ## Running picorake from the R2P2 shell
 
-`bin/r2p2-files` writes the two files the R2P2 shell runs `picorake` from.
+Build `picorake-cli` into the R2P2-ESP32 firmware on the mruby VM. Add it to `components/picoruby-esp32/build_config/xtensa-esp-picoruby.rb` in R2P2-ESP32.
+
+```ruby
+conf.gem gemdir: "/path/to/picorake/mrbgems/picorake-cli"
+```
+
+Build the firmware with `PICORB_VM=mruby` and without `sdkconfigs/bt_nimble`, then flash it.
+
+`bin/r2p2-files` writes the `/bin/picorake` file the R2P2 shell runs.
 
 ```console
 $ bin/r2p2-files out
 ```
 
-Copy `out/bin/picorake` to `/bin/picorake` and `out/lib/picorake.rb` to `/lib/picorake.rb` on the R2P2 file system. The firmware needs no rebuild. In the R2P2 shell, run `picorake` in the directory that holds the Rakefile.
+Copy `out/bin/picorake` to `/bin/picorake` on the R2P2 file system. In the R2P2 shell, run `picorake` in the directory that holds the Rakefile.
 
 ```console
 $> picorake -T
 $> picorake deploy:push[stg]
 ```
 
-The R2P2 shell has no `sh`. `file` tasks use the file system's modification times.
+The R2P2 shell has no `sh`. `file` tasks use the file system's modification times. The Rakefile is compiled on the board, and a Rakefile too large for the VM heap stops with `picorake aborted!` and `NoMemoryError`.
 
 ## Building picorake into your own VM
 
