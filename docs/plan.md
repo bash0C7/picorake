@@ -11,8 +11,6 @@ PicoRubyの上で動く、Rakefileの書式のtask定義と前提の解決。mrb
 
 ## なぜ欲しいか
 
-下書き。yommymonoで使いながら練る。
-
 1. 途中から再開できるRakefile。rakeの「無い物、古い物だけ作る」を、job queueの上で1段ずつ、別のprocessや別の日に進められる。落ちた段だけをやり直せる。書式は、Rubyistが一番よく知っているRakefileのまま
 2. Rubyを入れずに動くRakefile。CRubyとrbenv、bundlerの組み合わせで起きる失敗(版の取り違え、shimの呼び合い、足りないgem)が、道具の作業から無くなる。CRubyはVMを焼く所だけに残る
 3. PicoRubyの動く所なら、同じRakefileが読める。Mac、Linux、マイコン(R2P2)、ブラウザ
@@ -55,7 +53,7 @@ picorake [-f FILE] [-T] [-n] [NAME=VALUE ...] [TASK[ARG,...] ...]
 app = Picorake.application
 app.load("Rakefile")
 app.lookup("summary")                       # => Picorake::Task
-app.plan("export:esa-digest", item_id: id)  # => 作る必要のあるtaskを、走る順に並べた配列
+app.plan("summary", item_id: id)            # => 作る必要のあるtaskを、走る順に並べた配列
 task.needed?(args)
 task.execute(args)
 ```
@@ -81,7 +79,7 @@ end
 | Mac、Linux | VMが実行時に`load`で読む |
 | R2P2(マイコン) | flashのfileを`load`で読む。shellが無いので`sh`は使えない |
 | ブラウザ | HTTPで取ったtextを`eval`する |
-| 翻訳器を焼いていないVM(例: yommymonoのCloudflare Worker) | buildでRakefileごと焼き込む。最上位はVMの初期化で走るので、最上位には宣言だけを書く |
+| 翻訳器を焼いていないVM(例: Cloudflare Worker) | buildでRakefileごと焼き込む。最上位はVMの初期化で走るので、最上位には宣言だけを書く |
 
 ## 判定
 
@@ -89,7 +87,7 @@ end
 | --- | --- | --- |
 | `Task` | 常に作る | 今 |
 | `FileTask` | 無いか、前提の方が新しい | `Picorake.file_stamper`が返す値。CLIは`File::Stat`の更新時刻(epoch秒)を置く(`mruby-file-stat`を焼く)。置かなければnil |
-| 使う側が足すclass | `FileTask`と同じ決まり | 使う側が決める(例: yommymonoはLocalStoreに置いた時刻) |
+| 使う側が足すclass | `FileTask`と同じ決まり | 使う側が決める(例: DBに置いた時刻) |
 
 ## jobとして走らせる
 
@@ -128,32 +126,26 @@ rakeと同じく、目標から前提を辿る。1回のclaimで1段だけ進め
 ```text
 mrbgems/
   picorake/        芯(mrbgem.rake、mrblib/)
+  picorake-spawn/  shellを通さずargvから外のcommandを起こす
   picorake-bin/    CLI、FileTaskの時刻、sh
-picorake.gembox    2つのgemと、CLIが使う標準のgemの組
+picorake.gembox    3つのgemと、CLIが使う標準のgemの組
 build_config/      CLIのVMを焼く構成
+bin/               PicoRubyを固定commitで取ってVMを焼く(picoruby-vm)、testを回す(test)
 test/              picotest
 docs/plan.md
 ```
 
 ## 配り方
 
-- yommymonoは、自分のホストVMのbuild構成に`picorake.gembox`を足して使う
 - `picorake`のCLIは、書式の約束がyommymonoで固まってから、自分のHomebrewのtap(`bash0C7/homebrew-tap`)に、焼いた物(bottle)付きのformulaで置く。入れる側でCRubyは要らない
 - upstreamのPicoRubyには安定版のtagが無いので、picorakeの版ごとにPicoRubyのcommitを固定する
-
-## yommymonoでの使い方
-
-- 処理の段: historyの段(素材化、解説、出口)を、LocalStoreに置いた時刻で判定するtaskのclass(`stored`)で宣言する。D1のjobは目標(出口のlane)で作り、Macの処理役がclaimのたびに1段進めて、次の段のlaneでjobを戻す。CloudflareのWorkerはRakefileを読まない
-- 道具の作業: Rakefileの`test`・`db:*`・`deploy`・`ship`・`dev:*`・`mac:*`・`jobs:*`・`feeds:*`をpicorakeへ移し、CRubyのRakefileにはVMとwasmを焼くtaskだけを残す
 
 ## 進める順
 
 1. 芯(`Task`、`FileTask`の決まり、namespace、desc、引数、前提の解決、循環の検出、`enhance`、`plan`)と、今すぐ走らせる走り手
-2. `picorake-bin`(CLI、`File::Stat`の時刻、`sh`、`ENV`)と`picorake.gembox`
-3. yommymonoのホストVMに入れ、段5(history)を`stored`の段として書く
-4. yommymonoのpageと文字起こしを、同じ宣言へ移す
-5. yommymonoの道具の作業をpicorakeへ移す
-6. Homebrewのtapで配る
+2. `picorake-spawn`、`picorake-bin`(CLI、`File::Stat`の時刻、`sh`、`ENV`)と`picorake.gembox`
+3. yommymonoで使い、出た不足をpicorakeで直す
+4. Homebrewのtapで配る
 
 ## 確かめていないこと
 
