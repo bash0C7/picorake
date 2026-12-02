@@ -2,13 +2,14 @@ module Picorake
   class Error < StandardError; end
 
   LATE = 1_000_000_000_000_000
+  STATE = {}
 
   def self.application
-    @application ||= Application.new
+    STATE[:application] ||= Application.new
   end
 
   def self.application=(app)
-    @application = app
+    STATE[:application] = app
   end
 
   def self.define_task(klass, *args, &block)

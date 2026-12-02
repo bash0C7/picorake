@@ -1,10 +1,10 @@
 module Picorake
   def self.file_stamper
-    @file_stamper
+    STATE[:file_stamper]
   end
 
   def self.file_stamper=(callable)
-    @file_stamper = callable
+    STATE[:file_stamper] = callable
   end
 
   class FileTask < Task

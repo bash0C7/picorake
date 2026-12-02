@@ -5,6 +5,7 @@ module Picorake
       @scope = []
       @last_description = nil
       @invoked = nil
+      @sandboxes = []
     end
 
     def current_scope
@@ -33,7 +34,7 @@ module Picorake
       @scope = @scope + [name.to_s]
       yield
     ensure
-      @scope = @scope[0..-2]
+      @scope = @scope[0, @scope.size - 1]
     end
 
     def lookup(task_name, initial_scope = nil)
@@ -89,7 +90,7 @@ module Picorake
     end
 
     def invoked?(task)
-      @invoked.key?(task.name)
+      @invoked.has_key?(task.name)
     end
 
     def mark_invoked(task)
@@ -97,8 +98,14 @@ module Picorake
     end
 
     def load(path)
-      Object.include(Picorake::DSL) unless Object.include?(Picorake::DSL)
-      super(path)
+      Object.include(Picorake::DSL) unless Object.ancestors.include?(Picorake::DSL)
+      return super(path) unless RUBY_ENGINE == "mruby/c"
+      sandbox = Sandbox.new("picorake")
+      sandbox.load_file(path)
+      error = sandbox.error
+      raise error if error
+      @sandboxes << sandbox
+      true
     end
 
     private
@@ -108,7 +115,7 @@ module Picorake
         task = @tasks[(scope + [name]).join(":")]
         return task if task
         break if scope.empty?
-        scope = scope[0..-2]
+        scope = scope[0, scope.size - 1]
       end
       nil
     end

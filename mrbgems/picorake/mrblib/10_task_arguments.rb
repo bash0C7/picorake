@@ -32,7 +32,7 @@ module Picorake
     end
 
     def key?(name)
-      @hash.key?(name.to_sym)
+      @hash.has_key?(name.to_sym)
     end
 
     def to_h
@@ -46,7 +46,7 @@ module Picorake
     protected
 
     def lookup(name)
-      if @hash.key?(name)
+      if @hash.has_key?(name)
         @hash[name]
       elsif @parent
         @parent.lookup(name)

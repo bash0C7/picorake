@@ -26,7 +26,11 @@ module Picorake
     end
 
     def enhance(deps = nil, &block)
-      @prerequisites |= self.class.format_deps(deps) if deps
+      if deps
+        self.class.format_deps(deps).each do |dep|
+          @prerequisites << dep unless @prerequisites.include?(dep)
+        end
+      end
       @actions << block if block
       self
     end
@@ -88,7 +92,7 @@ module Picorake
     def build_arguments(values)
       if values.size == 1 && values[0].is_a?(Hash)
         hash = values[0]
-        values = arg_names.map { |n| hash.key?(n) ? hash[n] : hash[n.to_s] }
+        values = arg_names.map { |n| hash.has_key?(n) ? hash[n] : hash[n.to_s] }
       end
       TaskArguments.new(arg_names, values)
     end
@@ -105,7 +109,7 @@ module Picorake
 
     def plan_with_chain(task_args, chain, memo, result)
       new_chain = append_to_chain(chain)
-      return memo[@name] if memo.key?(@name)
+      return memo[@name] if memo.has_key?(@name)
       memo[@name] = false
       included = false
       prerequisite_tasks.each do |pre|
@@ -128,7 +132,7 @@ module Picorake
 
     def lookup_prerequisite(prerequisite_name)
       scoped = application[prerequisite_name, @scope]
-      if scoped.equal?(self)
+      if scoped.object_id == object_id
         unscoped = application[prerequisite_name]
       end
       unscoped || scoped
