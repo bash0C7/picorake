@@ -9,7 +9,7 @@ MRuby::Gem::Specification.new('picorake-bin') do |spec|
   spec.add_dependency 'mruby-file-stat', gemdir: "#{MRUBY_ROOT}/mrbgems/mruby-file-stat"
   spec.add_dependency 'picoruby-env'
   spec.add_dependency 'picoruby-require'
-  spec.add_dependency 'picorake'
+  spec.add_dependency 'picorake-cli'
   spec.add_dependency 'picorake-spawn'
 
   build.bins << 'picorake'

@@ -5,6 +5,7 @@ MRuby::GemBox.new do |conf|
   conf.gem core: 'picoruby-require'
   conf.gem core: 'picoruby-time'
   conf.gem gemdir: "#{root}/mrbgems/picorake"
+  conf.gem gemdir: "#{root}/mrbgems/picorake-cli"
   conf.gem gemdir: "#{root}/mrbgems/picorake-spawn"
   conf.gem gemdir: "#{root}/mrbgems/picorake-bin"
 end
