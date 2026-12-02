@@ -77,7 +77,7 @@ end
 | 場所 | 読み方 |
 | --- | --- |
 | Mac、Linux | VMが実行時に`load`で読む |
-| R2P2(マイコン) | flashのfileを`load`で読む。shellが無いので`sh`は使えない |
+| R2P2(マイコン) | shellの`/bin/picorake`が、flashのRakefileを`load`で読む。外のcommandを起こす手段が無いので`sh`は使えない |
 | ブラウザ | HTTPで取ったtextを`eval`する |
 | 翻訳器を焼いていないVM(例: Cloudflare Worker) | buildでRakefileごと焼き込む。最上位はVMの初期化で走るので、最上位には宣言だけを書く |
 
@@ -132,9 +132,10 @@ mrbgems/
   picorake-bin/    CLI、FileTaskの時刻、sh
 picorake.gembox    3つのgemと、CLIが使う標準のgemの組
 build_config/      CLIのVM(mruby)と、testに使うfemtoruby(mruby/c)を焼く構成
-bin/               PicoRubyを固定commitで取ってVMを焼く(picoruby-vm)、testを回す(test)
+bin/               PicoRubyを固定commitで取ってVMを焼く(picoruby-vm)、testを回す(test)、R2P2のshellに置くfileを書く(r2p2-files)
 test/core/         芯のpicotest。mrubyとmruby/cの両方で回す
-test/host/         CLIとspawnのpicotest。mrubyで回す
+test/cli/          CLIを同じVMの中で続けて呼ぶpicotest。mrubyとmruby/cの両方で回す
+test/host/         picorakeコマンドとspawnのpicotest。mrubyで回す
 docs/plan.md
 ```
 
@@ -147,7 +148,7 @@ docs/plan.md
 
 1. 芯(`Task`、`FileTask`の決まり、namespace、desc、引数、前提の解決、循環の検出、`enhance`、`plan`)と、今すぐ走らせる走り手
 2. `picorake-spawn`、`picorake-bin`(CLI、`File::Stat`の時刻、`sh`、`ENV`)と`picorake.gembox`
-3. R2P2のshellから起こす`/bin/picorake`と`/lib/picorake.rb`。shellの`PATH`の`/bin`に置くfileとして持ち、PicoRubyのfirmwareには焼かない
+3. R2P2のshellから起こす`/bin/picorake`と`/lib/picorake.rb`。shellの`PATH`の`/bin`に置くfileとして持ち、PicoRubyのfirmwareには焼かない。`/lib/picorake.rb`は芯の`mrblib/`とCLIを1つにつないだfile。shellはjobの間でVMの定数と`ENV`を持ち越すので、CLIは走るたびに`Picorake.application`を作り直し、`NAME=VALUE`を走り終えたら戻す
 4. Homebrewのtapで配る
 
 ## 確かめていないこと
@@ -155,5 +156,6 @@ docs/plan.md
 - `conf.gem github:`で、repoの中の`mrbgems/`の下のgemを指せるか
 - Linux、Windows、R2P2、ブラウザで、外のRakefileを読めるか(build構成を読んだだけ)
 - ブラウザとマイコンのVMで、picotestを回す方法
+- R2P2の実機(flashのfile system、`File::Stat#mtime`の時刻、memory)で、shellから`picorake`が動くか。POSIXのR2P2で、mrubyはshellから、mruby/cは`Shell::Job`から確かめた
 - 約束の範囲のRakefileを、CRubyのrakeが同じに読むか
 - CLIの起動が、CRubyのrakeより速いか

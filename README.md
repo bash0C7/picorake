@@ -8,6 +8,7 @@ A task runner for PicoRuby that reads Rakefiles. The Rakefile is read at run tim
 | `mrbgems/picorake-spawn` | `Picorake::Spawn`, which starts external commands from an argv without a shell | mruby on a POSIX host |
 | `mrbgems/picorake-bin` | The `picorake` command and `sh` | mruby on a POSIX host |
 | `picorake.gembox` | The three gems above and the PicoRuby gems they use | mruby on a POSIX host |
+| `bin/r2p2-files` | Writes `/bin/picorake` and `/lib/picorake.rb` for the R2P2 shell | R2P2 on mruby and mruby/c |
 
 ## Writing a Rakefile
 
@@ -50,7 +51,7 @@ picorake [-f FILE] [-T] [-n] [NAME=VALUE ...] [TASK[ARG,...] ...]
 | `-f FILE` | Reads `FILE` as the Rakefile |
 | `-T` | Lists the tasks that have a `desc` |
 | `-n` | Prints the order tasks would run in, without running them |
-| `NAME=VALUE` | Sets `ENV["NAME"]` to `VALUE` |
+| `NAME=VALUE` | Sets `ENV["NAME"]` to `VALUE` for the run |
 | `TASK[ARG,...]` | Runs the task with arguments. Quote it in zsh |
 
 When the Rakefile is missing or a task fails, picorake prints `picorake aborted!` and the reason to stderr and exits with status 1.
@@ -78,6 +79,23 @@ $ bin/picoruby-vm ensure
 ```
 
 `bin/picoruby-vm ensure` fetches PicoRuby at the commit named by `SHA` in `bin/picoruby-vm` into `vendor/picoruby` and builds it with `build_config/host.rb`. Put the resulting `vendor/picoruby/build/host/bin/picorake` in a directory on your `PATH`.
+
+## Running picorake from the R2P2 shell
+
+`bin/r2p2-files` writes the two files the R2P2 shell runs `picorake` from.
+
+```console
+$ bin/r2p2-files out
+```
+
+Copy `out/bin/picorake` to `/bin/picorake` and `out/lib/picorake.rb` to `/lib/picorake.rb` on the R2P2 file system. The firmware needs no rebuild. In the R2P2 shell, run `picorake` in the directory that holds the Rakefile.
+
+```console
+$> picorake -T
+$> picorake deploy:push[stg]
+```
+
+The R2P2 shell has no `sh`. `file` tasks use the file system's modification times.
 
 ## Building picorake into your own VM
 
@@ -208,7 +226,7 @@ A command that cannot be started raises `Picorake::Spawn::Error`. When a `stdin_
 $ bin/test
 ```
 
-`bin/test` builds the VMs, then runs `test/core` on both the mruby and mruby/c VMs and `test/host` on the mruby VM.
+`bin/test` builds the VMs, then runs `test/core` and `test/cli` on both the mruby and mruby/c VMs and `test/host` on the mruby VM.
 
 ## License
 
