@@ -238,6 +238,12 @@ $ bin/test
 
 `bin/test` builds the VMs, then runs `test/core` and `test/cli` on both the mruby and mruby/c VMs and `test/host` on the mruby VM.
 
+To run the tests on another PicoRuby commit, such as the one your own VM is built from, name it in `PICORUBY_SHA`. The VMs are built from that commit instead of the one named by `SHA` in `bin/picoruby-vm`.
+
+```console
+$ PICORUBY_SHA=<commit> bin/test
+```
+
 ## License
 
 MIT
