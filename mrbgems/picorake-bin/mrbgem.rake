@@ -12,6 +12,10 @@ MRuby::Gem::Specification.new('picorake-bin') do |spec|
   spec.add_dependency 'picorake-cli'
   spec.add_dependency 'picorake-spawn'
 
+  commit = IO.popen(["git", "-C", dir, "log", "-1", "--format=%h"], err: File::NULL, &:read).strip
+  commit = "unknown" unless $?.success? && !commit.empty?
+  cc.defines << "PICORAKE_COMMIT_HASH=\\\"#{commit}\\\""
+
   build.bins << 'picorake'
 
   picorake_src = "#{dir}/tools/picorake/picorake.c"

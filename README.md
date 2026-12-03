@@ -44,11 +44,13 @@ end
 
 ```text
 picorake [-f FILE] [-T] [-n] [NAME=VALUE ...] [TASK[ARG,...] ...]
+picorake -V
 ```
 
 | Argument | Effect |
 | --- | --- |
 | none | Reads `Rakefile` in the current directory and runs `default` |
+| `-V` | Prints the picorake commit and the PicoRuby commit the command was built from |
 | `-f FILE` | Reads `FILE` as the Rakefile |
 | `-T` | Lists the tasks that have a `desc` |
 | `-n` | Prints the order tasks would run in, without running them |
