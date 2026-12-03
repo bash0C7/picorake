@@ -123,6 +123,7 @@ rakeと同じく、目標から前提を辿る。1回のclaimで1段だけ進め
 - 配る`picorake`のCLIは、標準のgemの組を持つ。それ以上が要るprojectは、自分のVMのbuild構成に`picorake.gembox`と自分のgemを足して焼く
 - build構成からは`conf.gembox File.expand_path(".../picorake", __dir__)`で読む。`conf.gembox`は末尾に`.gembox`を足すので、拡張子は付けない
 - upstreamのPicoRubyの`picoruby-*`の名前は使わない
+- VMに組み込むときは、PicoRubyのcommitとCRubyの版を組み込む側のbuildが決め、picorakeは持ち込まない。組み込む側は`PICORUBY_SHA=<commit> bin/test`で自分のPicoRubyを確かめる。コマンドとして焼くときだけ、`bin/picoruby-vm`の`SHA`と`.ruby-version`で固定する
 
 ## repoの形
 
@@ -138,6 +139,8 @@ bin/               PicoRubyを固定commitで取ってVMを焼く(picoruby-vm)�
 test/core/         芯のpicotest。mrubyとmruby/cの両方で回す
 test/cli/          CLIを同じVMの中で続けて呼ぶpicotest。mrubyとmruby/cの両方で回す
 test/host/         picorakeコマンドとspawnのpicotest。mrubyで回す
+.ruby-version      コマンドを焼くCRubyの版
+.github/workflows/ 固定したPicoRubyでのtest(test.yml)と、PicoRubyのmasterでの定期のtest(picoruby-master.yml)
 docs/plan.md
 ```
 

@@ -1,0 +1,22 @@
+name: picoruby-master
+
+on:
+  schedule:
+    - cron: "0 18 * * 0"
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ruby/setup-ruby@v1
+
+      - id: master
+        run: echo "sha=$(git ls-remote https://github.com/picoruby/picoruby.git refs/heads/master | cut -f1)" >> "$GITHUB_OUTPUT"
+
+      - run: bin/test
+        env:
+          PICORUBY_SHA: ${{ steps.master.outputs.sha }}
