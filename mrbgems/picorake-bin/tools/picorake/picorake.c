@@ -16,8 +16,13 @@ static const char *const PROGRAM = "exit(Picorake::CLI.run(ARGV))";
 int
 main(int argc, char **argv)
 {
+  if (argc == 2 && strcmp(argv[1], "-V") == 0) {
+    printf("picorake %s\npicoruby %s\n", PICORAKE_COMMIT_HASH, MRC_COMMIT_HASH);
+    return EXIT_SUCCESS;
+  }
+
   mrb_state *vm = NULL;
-  picorb_vm_init();
+  picorb_vm_init(vm_heap, HEAP_SIZE);
 
   picorb_value ARGV = picorb_array_new(vm, argc > 0 ? argc - 1 : 0);
   for (int i = 1; i < argc; i++) {

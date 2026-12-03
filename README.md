@@ -44,11 +44,13 @@ end
 
 ```text
 picorake [-f FILE] [-T] [-n] [NAME=VALUE ...] [TASK[ARG,...] ...]
+picorake -V
 ```
 
 | Argument | Effect |
 | --- | --- |
 | none | Reads `Rakefile` in the current directory and runs `default` |
+| `-V` | Prints the picorake commit and the PicoRuby commit the command was built from |
 | `-f FILE` | Reads `FILE` as the Rakefile |
 | `-T` | Lists the tasks that have a `desc` |
 | `-n` | Prints the order tasks would run in, without running them |
@@ -71,7 +73,7 @@ push to prod
 
 ### Building
 
-Install git, a C compiler and rbenv, then install the CRuby version named by `CRUBY_VERSION` in `bin/picoruby-vm` with `rbenv install`.
+Install git, a C compiler and the CRuby version named by `.ruby-version`, using a version manager that reads `.ruby-version`, such as rbenv.
 
 ```console
 $ git clone https://github.com/bash0C7/picorake.git
@@ -122,7 +124,7 @@ conf.gembox File.expand_path("../vendor/picorake/picorake", __dir__)
 conf.gem gemdir: File.expand_path("../mrbgems/my-gem", __dir__)
 ```
 
-Use the PicoRuby commit named by `SHA` in picorake's `bin/picoruby-vm`. picorake's `build_config/host.rb` is an example of a complete build config.
+The PicoRuby commit and the CRuby version are chosen by your build, not by picorake. To check picorake on your PicoRuby commit, run its tests with `PICORUBY_SHA` (see Development). picorake's `build_config/host.rb` is an example of a complete build config.
 
 ## Using picorake as a library in your app
 
@@ -228,7 +230,7 @@ output, status = Picorake::Spawn.run(["cat"], stdin_from: [[["printf", "%s", "a"
 | `chdir:` | The child's working directory |
 | `timeout_ms:` | When exceeded, the child's whole process group is stopped and `Picorake::Spawn::TimeoutError` is raised |
 
-A command that cannot be started raises `Picorake::Spawn::Error`. When a `stdin_from:` pipeline fails, the child is not started and `Picorake::Spawn::FeedError` is raised. `FeedError` has `index` (which pipeline), `stage` (which stage in it) and `status`.
+A command that cannot be started raises `Picorake::Spawn::Error`. When a `stdin_from:` pipeline fails, the child is not started and `Picorake::Spawn::FeedError` is raised. `FeedError` has `index` (which pipeline), `stage` (which stage in it) and `status`. `stage` is the first stage that exited non-zero, skipping stages killed by SIGPIPE (status 141), which die because a later stage stopped reading. When every failed stage was killed by SIGPIPE, `stage` is the first of them.
 
 ## Development
 
@@ -237,6 +239,12 @@ $ bin/test
 ```
 
 `bin/test` builds the VMs, then runs `test/core` and `test/cli` on both the mruby and mruby/c VMs and `test/host` on the mruby VM.
+
+To run the tests on another PicoRuby commit, such as the one your own VM is built from, name it in `PICORUBY_SHA`. The VMs are built from that commit instead of the one named by `SHA` in `bin/picoruby-vm`.
+
+```console
+$ PICORUBY_SHA=<commit> bin/test
+```
 
 ## License
 

@@ -43,6 +43,18 @@ RAKEFILE
     assert_equal("from other\n", output)
   end
 
+  def test_version_prints_the_picorake_and_picoruby_commits
+    picoruby_dir = File.dirname(File.dirname(File.dirname(File.dirname(@picorake))))
+    picoruby, _status = Picorake::Spawn.run(["git", "-C", picoruby_dir, "log", "-1", "--format=%h"])
+    output, status = run_cli("-V")
+    lines = output.split("\n")
+    assert_equal(0, status)
+    assert_equal(2, lines.size)
+    assert_true(lines[0].start_with?("picorake "))
+    assert_false(lines[0] == "picorake unknown")
+    assert_equal("picoruby #{picoruby.strip}", lines[1])
+  end
+
   def test_missing_rakefile_fails
     output, status = run_cli
     assert_equal(1, status)

@@ -1,5 +1,6 @@
 class SpawnTest < Picotest::Test
   PRINTF = "/usr/bin/printf"
+  INODE = ["/usr/bin/perl", "-e", 'print((stat $ARGV[0])[1])']
 
   def echo_arg(arg)
     Picorake::Spawn.run([PRINTF, "%s\n", arg])
@@ -347,6 +348,20 @@ class SpawnTest < Picotest::Test
     assert_equal("feeder 0 stage 1 exited 44", error.message)
   end
 
+  def test_feed_error_skips_a_writer_killed_by_sigpipe_after_the_reader_failed
+    error = feed_error_for([[["/usr/bin/yes"], ["/bin/sh", "-c", "exit 44"]]])
+    assert_equal(true, !error.nil?)
+    assert_equal(1, error.stage)
+    assert_equal(44, error.status)
+  end
+
+  def test_feed_error_reports_sigpipe_when_it_is_the_only_failure
+    error = feed_error_for([[["/usr/bin/yes"], ["/usr/bin/head", "-c", "1"]]])
+    assert_equal(true, !error.nil?)
+    assert_equal(0, error.stage)
+    assert_equal(141, error.status)
+  end
+
   def test_feed_error_reports_the_first_command_when_it_fails
     error = feed_error_for([[["/bin/sh", "-c", "exit 44"], ["/bin/cat"]]])
     assert_equal(true, !error.nil?)
@@ -408,8 +423,8 @@ class SpawnTest < Picotest::Test
 
   def test_chdir_runs_the_child_in_that_directory
     dir = make_tmpdir
-    here, _s = Picorake::Spawn.run(["/usr/bin/stat", "-f", "%i", dir])
-    there, status = Picorake::Spawn.run(["/usr/bin/stat", "-f", "%i", "."], chdir: dir)
+    here, _s = Picorake::Spawn.run(INODE + [dir])
+    there, status = Picorake::Spawn.run(INODE + ["."], chdir: dir)
     remove_tmpdir(dir)
     assert_equal(0, status)
     assert_equal(here, there)
@@ -418,8 +433,8 @@ class SpawnTest < Picotest::Test
   def test_chdir_pwd_resolves_to_the_directory
     dir = make_tmpdir
     printed, status = Picorake::Spawn.run(["/bin/pwd", "-P"], chdir: dir)
-    printed_inode, _s = Picorake::Spawn.run(["/usr/bin/stat", "-f", "%i", printed.strip])
-    dir_inode, _s = Picorake::Spawn.run(["/usr/bin/stat", "-f", "%i", dir])
+    printed_inode, _s = Picorake::Spawn.run(INODE + [printed.strip])
+    dir_inode, _s = Picorake::Spawn.run(INODE + [dir])
     remove_tmpdir(dir)
     assert_equal(0, status)
     assert_equal(true, printed.start_with?("/"))
@@ -428,8 +443,8 @@ class SpawnTest < Picotest::Test
 
   def test_chdir_applies_to_every_command_of_a_pipeline
     dir = make_tmpdir
-    here, _s = Picorake::Spawn.run(["/usr/bin/stat", "-f", "%i", dir])
-    output, statuses = Picorake::Spawn.pipeline([["/usr/bin/stat", "-f", "%i", "."], ["/bin/cat"]], chdir: dir)
+    here, _s = Picorake::Spawn.run(INODE + [dir])
+    output, statuses = Picorake::Spawn.pipeline([INODE + ["."], ["/bin/cat"]], chdir: dir)
     remove_tmpdir(dir)
     assert_equal([0, 0], statuses)
     assert_equal(here, output)
@@ -437,8 +452,8 @@ class SpawnTest < Picotest::Test
 
   def test_chdir_applies_to_the_consumer_with_stdin_from
     dir = make_tmpdir
-    here, _s = Picorake::Spawn.run(["/usr/bin/stat", "-f", "%i", dir])
-    output, status = Picorake::Spawn.run(["/usr/bin/stat", "-f", "%i", "."], stdin_from: [[[PRINTF, "%s", "x"]]], chdir: dir)
+    here, _s = Picorake::Spawn.run(INODE + [dir])
+    output, status = Picorake::Spawn.run(INODE + ["."], stdin_from: [[[PRINTF, "%s", "x"]]], chdir: dir)
     remove_tmpdir(dir)
     assert_equal(0, status)
     assert_equal(here, output)

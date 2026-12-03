@@ -1,10 +1,9 @@
 #!/bin/sh
 set -eu
 
-SHA="d7a38804461d833a97c68fca12c6051a0dcf4e5a"
+SHA="${PICORUBY_SHA:-c91047ca08a9e3fe193c23e8e86c915688955f4a}"
 REPO="https://github.com/picoruby/picoruby.git"
 CONFIG_REL="build_config/host.rb"
-CRUBY_VERSION="4.0.9"
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 DIR="$ROOT/vendor/picoruby"
@@ -58,6 +57,10 @@ ensure() {
   echo "building PicoRuby $SHA into $DIR" >&2
   if ! { checkout_complete && pinned_remote; }; then rm -rf "$DIR"; fi
   [ -e "$DIR/.git" ] || clone
+  if [ "$(git -C "$DIR" rev-parse HEAD)" != "$SHA" ]; then
+    git -C "$DIR" fetch --depth 1 origin "$SHA"
+    git -C "$DIR" checkout --quiet "$SHA"
+  fi
   actual=$(git -C "$DIR" rev-parse HEAD)
   if [ "$actual" != "$SHA" ]; then
     echo "picoruby commit mismatch: expected $SHA / actual $actual" >&2
@@ -65,7 +68,10 @@ ensure() {
   fi
   git -C "$DIR" submodule update --init --depth 1 --recursive
   rm -rf "$DIR/build"
-  (cd "$DIR" && PATH="$HOME/.rbenv/shims:$PATH" RBENV_VERSION="$CRUBY_VERSION" CONFIG="$CONFIG" rake)
+  if git -C "$DIR" cat-file -e HEAD:build/.gitignore 2>/dev/null; then
+    git -C "$DIR" checkout --quiet -- build/.gitignore
+  fi
+  (cd "$DIR" && CONFIG="$CONFIG" rake)
   mkdir -p "$(dirname "$STAMP")"
   build_id > "$STAMP"
 }
