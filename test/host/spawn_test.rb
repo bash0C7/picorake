@@ -1,6 +1,7 @@
 class SpawnTest < Picotest::Test
   PRINTF = "/usr/bin/printf"
   INODE = ["/usr/bin/perl", "-e", 'print((stat $ARGV[0])[1])']
+  PROCESS_GROUP = 'print getpgrp() == getpgrp(getppid()) ? "same" : "own"'
 
   def echo_arg(arg)
     Picorake::Spawn.run([PRINTF, "%s\n", arg])
@@ -376,6 +377,18 @@ class SpawnTest < Picotest::Test
     output, status = Picorake::Spawn.run(["/usr/bin/perl", "-e", '$SIG{CHLD} = "IGNORE"; exec @ARGV', ENV["PICORUBY"], "-e", code])
     assert_equal(0, status)
     assert_equal("1\n", output)
+  end
+
+  def test_without_a_timeout_the_child_stays_in_the_callers_process_group
+    output, status = Picorake::Spawn.run(["/usr/bin/perl", "-e", PROCESS_GROUP])
+    assert_equal(0, status)
+    assert_equal("same", output)
+  end
+
+  def test_with_a_timeout_the_child_runs_in_its_own_process_group
+    output, status = Picorake::Spawn.run(["/usr/bin/perl", "-e", PROCESS_GROUP], timeout_ms: 10_000)
+    assert_equal(0, status)
+    assert_equal("own", output)
   end
 
   def test_child_does_not_inherit_the_parents_other_fds

@@ -228,7 +228,7 @@ output, status = Picorake::Spawn.run(["cat"], stdin_from: [[["printf", "%s", "a"
 | `out:` | `:capture` (default) returns `[output, status]`. `:inherit` writes to the parent's stdout and returns `status` |
 | `err:` | `:merge` (default for `run`) goes where stdout goes, `:null` (default for `pipeline`) discards it, `:inherit` uses the parent's stderr |
 | `chdir:` | The child's working directory |
-| `timeout_ms:` | When exceeded, the child's whole process group is stopped and `Picorake::Spawn::TimeoutError` is raised |
+| `timeout_ms:` | The children run in a process group of their own. When exceeded, that whole process group is stopped and `Picorake::Spawn::TimeoutError` is raised. Without `timeout_ms:`, the children stay in the caller's process group, so a Ctrl-C at the terminal reaches them too |
 
 A command that cannot be started raises `Picorake::Spawn::Error`. When a `stdin_from:` pipeline fails, the child is not started and `Picorake::Spawn::FeedError` is raised. `FeedError` has `index` (which pipeline), `stage` (which stage in it) and `status`. `stage` is the first stage that exited non-zero, skipping stages killed by SIGPIPE (status 141), which die because a later stage stopped reading. When every failed stage was killed by SIGPIPE, `stage` is the first of them.
 
