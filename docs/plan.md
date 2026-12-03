@@ -157,7 +157,6 @@ docs/plan.md
 
 ## 確かめていないこと
 
-- `conf.gem github:`で、repoの中の`mrbgems/`の下のgemを指せるか
 - Linux、Windows、R2P2、ブラウザで、外のRakefileを読めるか(build構成を読んだだけ)
 - ブラウザとマイコンのVMで、picotestを回す方法
 - R2P2のmruby/cのfirmwareと、ESP32以外のR2P2で、shellから`picorake`が動くか
