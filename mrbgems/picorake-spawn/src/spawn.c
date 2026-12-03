@@ -338,7 +338,8 @@ job_run(job_t *j)
     sigemptyset(&mask);
     sigemptyset(&def);
     sigaddset(&def, SIGPIPE);
-    flags = POSIX_SPAWN_SETSIGMASK | POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_SETPGROUP;
+    flags = POSIX_SPAWN_SETSIGMASK | POSIX_SPAWN_SETSIGDEF;
+    if (j->timeout_ms > 0) flags |= POSIX_SPAWN_SETPGROUP;
 #if defined(POSIX_SPAWN_CLOEXEC_DEFAULT)
     flags |= POSIX_SPAWN_CLOEXEC_DEFAULT;
 #endif
@@ -353,7 +354,7 @@ job_run(job_t *j)
     posix_spawn_file_actions_t fa;
     if ((rc = posix_spawn_file_actions_init(&fa)) != 0) break;
     rc = build_actions(&fa, j, i, in_r, cap_w, links);
-    if (rc == 0) rc = posix_spawnattr_setpgroup(&attr, i == 0 ? 0 : pgid);
+    if (rc == 0 && j->timeout_ms > 0) rc = posix_spawnattr_setpgroup(&attr, i == 0 ? 0 : pgid);
     if (rc == 0) rc = posix_spawnp(&pids[i], j->argvs[i][0], &fa, &attr, j->argvs[i], environ);
     posix_spawn_file_actions_destroy(&fa);
     if (rc != 0) {
@@ -361,7 +362,7 @@ job_run(job_t *j)
       break;
     }
     started++;
-    if (i == 0) pgid = pids[0];
+    if (i == 0 && j->timeout_ms > 0) pgid = pids[0];
     if (i == 0) close_fd(&in_r);
     if (i > 0) close_fd(&links[i - 1][0]);
     if (i < n - 1) close_fd(&links[i][1]);
