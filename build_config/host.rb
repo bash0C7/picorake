@@ -19,7 +19,7 @@ MRuby::Build.new do |conf|
   conf.gem core: 'picoruby-bin-picoruby'
   conf.gem core: 'picoruby-picotest'
 
-  conf.gembox File.expand_path("../picorake", __dir__)
+  conf.gem gemdir: File.expand_path("../mrbgems/picorake-bin", __dir__)
 end
 
 MRuby::Build.new("femtoruby") do |conf|

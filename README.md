@@ -7,8 +7,7 @@ A task runner for PicoRuby that reads Rakefiles. The Rakefile is read at run tim
 | `mrbgems/picorake` | The core: DSL, tasks, prerequisite resolution, `plan` | mruby (picoruby), mruby/c (femtoruby) |
 | `mrbgems/picorake-cli` | `Picorake::CLI`, the command line that `picorake` runs | mruby (picoruby), mruby/c (femtoruby) |
 | `mrbgems/picorake-spawn` | `Picorake::Spawn`, which starts external commands from an argv without a shell | mruby on a POSIX host |
-| `mrbgems/picorake-bin` | The `picorake` command and `sh` | mruby on a POSIX host |
-| `picorake.gembox` | The four gems above and the PicoRuby gems they use | mruby on a POSIX host |
+| `mrbgems/picorake-bin` | The `picorake` command and `sh`, with the three gems above | mruby on a POSIX host |
 | `bin/r2p2-files` | Writes `/bin/picorake` for the R2P2 shell | R2P2-ESP32 on mruby |
 
 ## Writing a Rakefile
@@ -111,20 +110,21 @@ The R2P2 shell has no `sh`. `file` tasks use the file system's modification time
 
 ## Building picorake into your own VM
 
-Put picorake in your project at `vendor/picorake`.
+The PicoRuby commit and the CRuby version are chosen by your build, not by picorake. To check picorake on your PicoRuby commit, run its tests with `PICORUBY_SHA` (see Development).
 
-```console
-$ git submodule add https://github.com/bash0C7/picorake.git vendor/picorake
-```
-
-Add `picorake.gembox` to your PicoRuby build config to get the `picorake` command and `Picorake::Spawn`. Gems of your own added to the same build config can be used from your Rakefile.
+Add `picorake-bin` to your PicoRuby build config to get the `picorake` command and `Picorake::Spawn`. It brings `picorake-cli`, `picorake-spawn` and `picorake` from the same picorake commit. Name that commit in `checksum_hash`.
 
 ```ruby
-conf.gembox File.expand_path("../vendor/picorake/picorake", __dir__)
-conf.gem gemdir: File.expand_path("../mrbgems/my-gem", __dir__)
+conf.gem github: "bash0C7/picorake", path: "mrbgems/picorake-bin", checksum_hash: "<picorake commit>"
 ```
 
-The PicoRuby commit and the CRuby version are chosen by your build, not by picorake. To check picorake on your PicoRuby commit, run its tests with `PICORUBY_SHA` (see Development). picorake's `build_config/host.rb` is an example of a complete build config.
+From a picorake checkout in your project, such as `vendor/picorake`, use `gemdir`.
+
+```ruby
+conf.gem gemdir: File.expand_path("../vendor/picorake/mrbgems/picorake-bin", __dir__)
+```
+
+Gems of your own added to the same build config can be used from your Rakefile. picorake's `build_config/host.rb` is an example of a complete build config.
 
 ## Using picorake as a library in your app
 

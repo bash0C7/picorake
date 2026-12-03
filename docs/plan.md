@@ -119,9 +119,9 @@ rakeと同じく、目標から前提を辿る。1回のclaimで1段だけ進め
 - 芯はmrubyとmruby/cの両方で動く。mruby/cは`picoruby-`で始まるgemのmrblibだけを読むので、mruby/cでは芯の`mrblib/`のfileを`require`で読む
 - 芯のcodeは、mruby/cにある機能だけで書く。`Hash#has_key?`、`object_id`の比較、`Proc.new`を使い、moduleのinstance変数の代わりに`Picorake::STATE`を使う
 - CLIのgem(`picorake-cli`)が、`FileTask`の時刻、`ENV`、`load`を持つ。`File::Stat`と`Dir`は、hostでは`picorake-bin`が依存するgemから、R2P2ではfirmwareのfile systemのgemから来る
-- hostの実行fileのgem(`picorake-bin`)が、`main`と`sh`を持ち、それに要るgemに依存する
-- 配る`picorake`のCLIは、標準のgemの組を持つ。それ以上が要るprojectは、自分のVMのbuild構成に`picorake.gembox`と自分のgemを足して焼く
-- build構成からは`conf.gembox File.expand_path(".../picorake", __dir__)`で読む。`conf.gembox`は末尾に`.gembox`を足すので、拡張子は付けない
+- hostの実行fileのgem(`picorake-bin`)が、`main`と`sh`を持ち、それに要るgemに依存する。picorakeのgemどうしの依存は`gemdir:`で同じcheckoutの中を指すので、組み込む側は要るgemを1つ足せば、同じcommitの依存先が揃う
+- 配る`picorake`のCLIは、標準のgemの組を持つ。それ以上が要るprojectは、自分のVMのbuild構成に`picorake-bin`と自分のgemを足して焼く
+- build構成からは`conf.gem github: "bash0C7/picorake", path: "mrbgems/picorake-bin", checksum_hash: <commit>`で読む。手元のcheckoutからは`conf.gem gemdir:`で読む
 - upstreamのPicoRubyの`picoruby-*`の名前は使わない
 - VMに組み込むときは、PicoRubyのcommitとCRubyの版を組み込む側のbuildが決め、picorakeは持ち込まない。組み込む側は`PICORUBY_SHA=<commit> bin/test`で自分のPicoRubyを確かめる。コマンドとして焼くときだけ、`bin/picoruby-vm`の`SHA`と`.ruby-version`で固定する
 
@@ -133,7 +133,6 @@ mrbgems/
   picorake-spawn/  shellを通さずargvから外のcommandを起こす
   picorake-cli/    CLI、FileTaskの時刻
   picorake-bin/    hostの実行fileとsh
-picorake.gembox    4つのgemと、CLIが使う標準のgemの組
 build_config/      CLIのVM(mruby)と、testに使うfemtoruby(mruby/c)を焼く構成
 bin/               PicoRubyを固定commitで取ってVMを焼く(picoruby-vm)、testを回す(test)、R2P2のshellに置くfileを書く(r2p2-files)
 test/core/         芯のpicotest。mrubyとmruby/cの両方で回す
@@ -152,13 +151,12 @@ docs/plan.md
 ## 進める順
 
 1. 芯(`Task`、`FileTask`の決まり、namespace、desc、引数、前提の解決、循環の検出、`enhance`、`plan`)と、今すぐ走らせる走り手
-2. `picorake-spawn`、`picorake-bin`(CLI、`File::Stat`の時刻、`sh`、`ENV`)と`picorake.gembox`
+2. `picorake-spawn`、`picorake-bin`(CLI、`File::Stat`の時刻、`sh`、`ENV`)
 3. R2P2-ESP32のmrubyのfirmwareに`picorake-cli`を焼き、shellの`PATH`の`/bin`に`Picorake::CLI.run(ARGV)`の1行の`/bin/picorake`を置く。板の上でcompileするのは、この1行とRakefileだけにする。shellはjobの間でVMの定数と`ENV`を持ち越すので、CLIは走るたびに`Picorake.application`を作り直し、`NAME=VALUE`を走り終えたら戻す
 4. Homebrewのtapで配る
 
 ## 確かめていないこと
 
-- `conf.gem github:`で、repoの中の`mrbgems/`の下のgemを指せるか
 - Linux、Windows、R2P2、ブラウザで、外のRakefileを読めるか(build構成を読んだだけ)
 - ブラウザとマイコンのVMで、picotestを回す方法
 - R2P2のmruby/cのfirmwareと、ESP32以外のR2P2で、shellから`picorake`が動くか
