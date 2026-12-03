@@ -17,7 +17,7 @@ int
 main(int argc, char **argv)
 {
   mrb_state *vm = NULL;
-  picorb_vm_init();
+  picorb_vm_init(vm_heap, HEAP_SIZE);
 
   picorb_value ARGV = picorb_array_new(vm, argc > 0 ? argc - 1 : 0);
   for (int i = 1; i < argc; i++) {
