@@ -71,7 +71,7 @@ push to prod
 
 ### Building
 
-Install git, a C compiler and rbenv, then install the CRuby version named by `CRUBY_VERSION` in `bin/picoruby-vm` with `rbenv install`.
+Install git, a C compiler and the CRuby version named by `.ruby-version`, using a version manager that reads `.ruby-version`, such as rbenv.
 
 ```console
 $ git clone https://github.com/bash0C7/picorake.git

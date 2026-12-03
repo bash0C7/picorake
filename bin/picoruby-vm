@@ -4,7 +4,6 @@ set -eu
 SHA="d7a38804461d833a97c68fca12c6051a0dcf4e5a"
 REPO="https://github.com/picoruby/picoruby.git"
 CONFIG_REL="build_config/host.rb"
-CRUBY_VERSION="4.0.9"
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 DIR="$ROOT/vendor/picoruby"
@@ -65,7 +64,7 @@ ensure() {
   fi
   git -C "$DIR" submodule update --init --depth 1 --recursive
   rm -rf "$DIR/build"
-  (cd "$DIR" && PATH="$HOME/.rbenv/shims:$PATH" RBENV_VERSION="$CRUBY_VERSION" CONFIG="$CONFIG" rake)
+  (cd "$DIR" && CONFIG="$CONFIG" rake)
   mkdir -p "$(dirname "$STAMP")"
   build_id > "$STAMP"
 }
