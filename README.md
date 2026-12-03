@@ -124,7 +124,7 @@ conf.gembox File.expand_path("../vendor/picorake/picorake", __dir__)
 conf.gem gemdir: File.expand_path("../mrbgems/my-gem", __dir__)
 ```
 
-Use the PicoRuby commit named by `SHA` in picorake's `bin/picoruby-vm`. picorake's `build_config/host.rb` is an example of a complete build config.
+The PicoRuby commit and the CRuby version are chosen by your build, not by picorake. To check picorake on your PicoRuby commit, run its tests with `PICORUBY_SHA` (see Development). picorake's `build_config/host.rb` is an example of a complete build config.
 
 ## Using picorake as a library in your app
 
