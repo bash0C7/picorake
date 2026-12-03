@@ -780,13 +780,15 @@ spawn_exec_feed(mrb_state *mrb, mrb_value self)
       spawn_op = fj.fail_op;
     }
     else {
-      for (k = 0; k < fj.n; k++) {
-        if (fj.statuses[k] != 0) {
-          feed_index = (int)i;
-          feed_stage = (int)k;
-          feed_status = fj.statuses[k];
-          break;
-        }
+      for (k = 0; k < fj.n && feed_stage < 0; k++) {
+        if (fj.statuses[k] != 0 && fj.statuses[k] != 128 + SIGPIPE) feed_stage = (int)k;
+      }
+      for (k = 0; k < fj.n && feed_stage < 0; k++) {
+        if (fj.statuses[k] != 0) feed_stage = (int)k;
+      }
+      if (feed_stage >= 0) {
+        feed_index = (int)i;
+        feed_status = fj.statuses[feed_stage];
       }
       if (feed_status == 0) rc = buf_append(&buf, &blen, &bcap, fj.out, fj.out_len);
       wipe(fj.out, fj.out_len);

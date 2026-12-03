@@ -340,12 +340,26 @@ class SpawnTest < Picotest::Test
   end
 
   def test_feed_error_reports_the_second_command_when_it_is_the_first_to_fail
-    error = feed_error_for([[[PRINTF, "%s", "x"], ["/bin/sh", "-c", "cat >/dev/null; exit 44"]]])
+    error = feed_error_for([[[PRINTF, "%s", "x"], ["/bin/sh", "-c", "exit 44"]]])
     assert_equal(true, !error.nil?)
     assert_equal(0, error.index)
     assert_equal(1, error.stage)
     assert_equal(44, error.status)
     assert_equal("feeder 0 stage 1 exited 44", error.message)
+  end
+
+  def test_feed_error_skips_a_writer_killed_by_sigpipe_after_the_reader_failed
+    error = feed_error_for([[["/usr/bin/yes"], ["/bin/sh", "-c", "exit 44"]]])
+    assert_equal(true, !error.nil?)
+    assert_equal(1, error.stage)
+    assert_equal(44, error.status)
+  end
+
+  def test_feed_error_reports_sigpipe_when_it_is_the_only_failure
+    error = feed_error_for([[["/usr/bin/yes"], ["/usr/bin/head", "-c", "1"]]])
+    assert_equal(true, !error.nil?)
+    assert_equal(0, error.stage)
+    assert_equal(141, error.status)
   end
 
   def test_feed_error_reports_the_first_command_when_it_fails
